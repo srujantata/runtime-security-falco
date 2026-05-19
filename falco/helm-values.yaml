@@ -1,0 +1,22 @@
+falco:
+  driver: auto
+  custom_rules: loaded_from_configmap
+  falcosidekick:
+    enabled: true
+  resources:
+    requests:
+      memory: "200Mi"
+      cpu: "200m"
+
+falcosidekick:
+  config:
+    slack:
+      webhookurl: placeholder
+    loki:
+      hostport: http://loki.monitoring:3100
+      minimumpriority: warning
+    customfields:
+      cluster: devops-poc
+      environment: poc
+  webui:
+    enabled: true

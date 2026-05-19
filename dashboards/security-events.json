@@ -1,0 +1,214 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": null,
+    "title": "Runtime Security - Falco Events",
+    "tags": [],
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "version": 0,
+    "refresh": "1m",
+    "panels": [
+      {
+        "id": 1,
+        "type": "stat",
+        "title": "Total Security Events Last 24h",
+        "gridPos": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        },
+        "targets": [
+          {
+            "expr": "count_over_time(falco_events_total{job=\"falco\"}[24h])",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "colorMode": "critical",
+          "graphMode": "none",
+          "justifyMode": "center",
+          "orientation": "auto",
+          "reduceOptions": {
+            "calcs": [
+              "lastNotNull"
+            ],
+            "values": true
+          },
+          "textMode": "auto"
+        }
+      },
+      {
+        "id": 2,
+        "type": "timeseries",
+        "title": "Events by Priority Over Time",
+        "gridPos": {
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        },
+        "targets": [
+          {
+            "expr": "rate(falco_events_total{job=\"falco\", priority=~\"critical|warning|notice\"}[1m])",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "legend": {
+            "displayMode": "hidden"
+          },
+          "tooltip": {
+            "mode": "single"
+          },
+          "seriesOverrides": [
+            {
+              "matcher": {
+                "__name__": "falco_events_total{priority=\"critical\"}"
+              },
+              "color": "#FF0000"
+            },
+            {
+              "matcher": {
+                "__name__": "falco_events_total{priority=\"warning\"}"
+              },
+              "color": "#FFA500"
+            },
+            {
+              "matcher": {
+                "__name__": "falco_events_total{priority=\"notice\"}"
+              },
+              "color": "#FFFF00"
+            }
+          ]
+        }
+      },
+      {
+        "id": 3,
+        "type": "barGauge",
+        "title": "Top 10 Triggered Rules",
+        "gridPos": {
+          "x": 0,
+          "y": 3,
+          "w": 6,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "topk(10, falco_events_total{job=\"falco\"} by (rule))",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "colorMode": "critical",
+          "graphMode": "none",
+          "justifyMode": "center",
+          "orientation": "auto",
+          "reduceOptions": {
+            "calcs": [
+              "lastNotNull"
+            ],
+            "values": true
+          },
+          "textMode": "auto"
+        }
+      },
+      {
+        "id": 4,
+        "type": "pieChart",
+        "title": "Events by Namespace",
+        "gridPos": {
+          "x": 6,
+          "y": 3,
+          "w": 6,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "falco_events_total{job=\"falco\"} by (namespace)",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "legend": {
+            "displayMode": "hidden"
+          },
+          "tooltip": {
+            "mode": "single"
+          }
+        }
+      },
+      {
+        "id": 5,
+        "type": "table",
+        "title": "Recent Critical Events",
+        "gridPos": {
+          "x": 0,
+          "y": 7,
+          "w": 12,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "falco_events_total{job=\"falco\", priority=\"critical\"} order by time desc limit 10",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "columns": [
+            {
+              "text": "Time",
+              "value": "$__timeFrom"
+            },
+            {
+              "text": "Rule",
+              "value": "rule"
+            },
+            {
+              "text": "Container",
+              "value": "container"
+            },
+            {
+              "text": "Namespace",
+              "value": "namespace"
+            },
+            {
+              "text": "Process",
+              "value": "proc_name"
+            }
+          ],
+          "pageSize": 10,
+          "scroll": true
+        }
+      },
+      {
+        "id": 6,
+        "type": "heatmap",
+        "title": "Events per Node",
+        "gridPos": {
+          "x": 0,
+          "y": 11,
+          "w": 12,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "falco_events_total{job=\"falco\"} by (node)",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "legend": {
+            "displayMode": "hidden"
+          },
+          "tooltip": {
+            "mode": "single"
+          }
+        }
+      }
+    ]
+  },
+  "folderId": 0,
+  "overwrite": false
+}

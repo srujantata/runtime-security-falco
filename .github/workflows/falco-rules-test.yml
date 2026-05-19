@@ -1,0 +1,39 @@
+name: Falco PR Testing
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test-falco-rules:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v2
+
+    - name: Set up Python
+      uses: actions/setup-python@v2
+      with:
+        python-version: '3.8'
+
+    - name: Install dependencies
+      run: |
+        pip install yamllint falco-testing
+
+    - name: Download Falco binary
+      run: wget https://github.com/falcosecurity/falco/releases/download/v1.20.0/falco_1.20.0_linux_amd64.tar.gz && tar xvf falco_1.20.0_linux_amd64.tar.gz
+
+    - name: Run Falco --list
+      run: ./falco --list
+
+    - name: Run Falco Testing
+      run: falco-testing
+
+    - name: Run yamllint on all YAML files
+      run: yamllint .
+
+    - name: Check for duplicate rule names
+      run: |
+        find . -name "*.rules" | xargs grep -oP 'rule \K[^ ]+' | sort | uniq -d

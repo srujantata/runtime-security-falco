@@ -1,0 +1,41 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: falco-alerting-rules
+  namespace: monitoring
+spec:
+  groups:
+  - name: falco.rules
+    rules:
+    - alert: FalcoCriticalAlert
+      expr: sum(rate(falco_events_total{priority="CRITICAL"}[5m])) > 0
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Falco detected a critical event"
+        description: "A critical priority event was detected in the last 5 minutes. Immediate action is required."
+    - alert: FalcoHighAlertsSpike
+      expr: sum(rate(falco_events_total{priority="HIGH"}[5m])) > 10
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Falco detected a spike in high priority events"
+        description: "There have been more than 10 high priority events in the last 5 minutes. This may indicate an active attack."
+    - alert: FalcoRuleLoading
+      expr: falco_events_total{rule="Failed to load rules"} > 0
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Falco failed to load rules"
+        description: "Falco has detected an issue with loading its rules. This may impact event detection."
+    - alert: FalcoKernelModuleError
+      expr: falco_events_total{rule="eBPF/kernel module issues"} > 0
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Falco detected an issue with eBPF/kernel module"
+        description: "Falco has encountered an error related to its eBPF or kernel module. This may impact event detection."

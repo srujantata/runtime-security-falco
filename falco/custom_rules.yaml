@@ -1,0 +1,44 @@
+apiVersion: falco.org/v1alpha1
+kind: FalcoRuleSet
+metadata:
+  name: devsecops-rules
+spec:
+  rules:
+    - rule: Jenkins spawns unexpected shell process
+      desc: Detects unexpected shell processes spawned by Jenkins that are not legitimate build steps.
+      condition: proc.name in ("sh", "bash", "dash") and evt.type = "execve" and proc.pname != "java"
+      output: Unexpected shell process spawned by Jenkins (proc.name=%proc.name%)
+      priority: WARNING
+    - rule: Container running as root in production namespace
+      desc: Detects containers running as root user in non-dev namespaces.
+      condition: proc.vpid = 1 and user.uid = 0 and k8s.ns.name !~ "dev-.*"
+      output: Root container detected in non-dev namespace (namespace=%k8s.ns.name%)
+      priority: CRITICAL
+    - rule: Outbound connection to unexpected external IP from Harbor
+      desc: Detects outbound connections from Harbor to non-AWS IP ranges.
+      condition: k8s.ns.name = "harbor" and net.conn.dport > 1024 and not ipset(AWS_IP_RANGES)
+      output: Unexpected outbound connection from Harbor (destination=%net.conn.dip%:%net.conn.dport%)
+      priority: WARNING
+    - rule: Write to /etc/passwd or /etc/shadow inside container
+      desc: Detects write operations to sensitive files within containers.
+      condition: evt.type = "openat" and (file.path contains "/etc/passwd" or file.path contains "/etc/shadow") and proc.name != "containerd-shim"
+      output: Sensitive file written inside container (file.path=%file.path%)
+      priority: CRITICAL
+    - rule: Crypto miner detected
+      desc: Detects known crypto miners based on process names or outbound connections.
+      condition: evt.type = "execve" and proc.name in ("xmrig", "minergate") or net.conn.dport in (3333, 4444, 5555)
+      output: Crypto miner detected (proc.name=%proc.name%)
+      priority: CRITICAL
+    - rule: kubectl exec into production pod
+      desc: Detects kubectl exec commands into pods within production namespaces.
+      condition: evt.type = "execve" and proc.name = "kubectl" and k8s.ns.name !~ "dev-.*"
+      output: kubectl exec into production pod (namespace=%k8s.ns.name%)
+      priority: CRITICAL
+  macros:
+    - macro: AWS_IP_RANGES
+      desc: IP ranges for AWS services.
+      condition: ip in ("172.31.0.0/16", "192.168.0.0/16", "10.0.0.0/8")
+  lists:
+    - list: DEV_NAMESPACES
+      desc: Namespaces considered as dev environments.
+      elements: ["dev-namespace1", "dev-namespace2"]

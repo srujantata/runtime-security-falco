@@ -1,0 +1,40 @@
+# falco_overrides.yaml
+
+# Allowlist Jenkins, ArgoCD, and Harbor processes
+rules:
+  - rule: ALLOW_JENKINS_PROCESSES
+    desc: Allow Jenkins processes
+    condition: proc.name in (jenkins, java)
+    output: "Jenkins process detected (proc.name=%proc.name%)"
+    priority: INFO
+
+  - rule: ALLOW_ARGOCD_PROCESSES
+    desc: Allow ArgoCD processes
+    condition: proc.name in (argocd-server, argocd-repo-server)
+    output: "ArgoCD process detected (proc.name=%proc.name%)"
+    priority: INFO
+
+  - rule: ALLOW_HARBOR_PROCESSES
+    desc: Allow Harbor processes
+    condition: proc.name in (harbor, nginx)
+    output: "Harbor process detected (proc.name=%proc.name%)"
+    priority: INFO
+
+# Disable rules that generate too many false positives in EKS
+rules:
+  - rule: WRITE_RPM_DATABASE
+    enabled: no
+
+  - rule: READ_SENSITIVE_FILE_TRUSTED_AFTER_STARTUP
+    enabled: no
+
+# Set json_output to true for Loki ingestion
+json_output: true
+
+# Set log_level to warning
+log_level: warning
+
+# Configure http_output to Falcosidekick endpoint
+outputs:
+  - type: http
+    url: "http://falcosidekick:8080"
